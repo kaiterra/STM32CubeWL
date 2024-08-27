@@ -730,9 +730,17 @@ LmHandlerErrorStatus_t LmHandlerSend( LmHandlerAppData_t *appData, LmHandlerMsgT
     TxParams.MsgType = isTxConfirmed;
     mcpsReq.Type = ( isTxConfirmed == LORAMAC_HANDLER_UNCONFIRMED_MSG ) ? MCPS_UNCONFIRMED : MCPS_CONFIRMED;
     mcpsReq.Req.Unconfirmed.Datarate = LmHandlerParams.TxDatarate;
-    if( LoRaMacQueryTxPossible( appData->BufferSize, &txInfo ) != LORAMAC_STATUS_OK )
+    if( (status = LoRaMacQueryTxPossible( appData->BufferSize, &txInfo )) != LORAMAC_STATUS_OK )
     {
-        /* Send empty frame in order to flush MAC commands */
+        if (status == LORAMAC_STATUS_LENGTH_ERROR)
+		{
+			// The caller should immediately call LmHandlerSend with a better (smaller) MTU, so
+			// there's no need to send the empty frame to flush MAC commands.
+			appData->BufferSize = txInfo.MaxPossibleApplicationDataSize;
+			return LORAMAC_HANDLER_PAYLOAD_LENGTH_RESTRICTED;
+		}
+
+		/* Send empty frame in order to flush MAC commands */
         mcpsReq.Type = MCPS_UNCONFIRMED;
         mcpsReq.Req.Unconfirmed.fBuffer = NULL;
         mcpsReq.Req.Unconfirmed.fBufferSize = 0;
