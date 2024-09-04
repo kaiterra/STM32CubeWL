@@ -530,6 +530,7 @@ bool LmHandlerIsBusy( void )
     {
         /* The network isn't yet joined, try again later. */
         LmHandlerJoin( JoinParams.Mode, JoinParams.forceRejoin );
+		MW_LOG(TS_OFF, VLEVEL_H, "LmHandlerIsBusy: not joined yet\r\n");
         return true;
     }
 
@@ -542,6 +543,7 @@ bool LmHandlerIsBusy( void )
 
     if( LmHandlerPackageIsTxPending( ) == true )
     {
+		MW_LOG(TS_OFF, VLEVEL_H, "LmHandlerIsBusy: package has pending tx\r\n");
         return true;
     }
 

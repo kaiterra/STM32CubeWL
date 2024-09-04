@@ -1912,6 +1912,7 @@ bool LoRaMacIsBusy( void )
 #if (defined( LORAMAC_VERSION ) && (( LORAMAC_VERSION == 0x01000400 ) || ( LORAMAC_VERSION == 0x01010100 )))
     if( LoRaMacRadioEvents.Events.RxProcessPending == 1 )
     {
+		MW_LOG(TS_OFF, VLEVEL_H, "LoRaMacIsBusy: RxProcessPending == 1\r\n");
         return true;
     }
 #endif /* LORAMAC_VERSION */
@@ -1921,6 +1922,7 @@ bool LoRaMacIsBusy( void )
     {
         return false;
     }
+	MW_LOG(TS_OFF, VLEVEL_H, "LoRaMacIsBusy: other\r\n");
     return true;
 }
 
