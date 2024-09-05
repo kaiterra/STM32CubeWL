@@ -589,12 +589,13 @@ CK_RV KMS_GenerateKeyPair(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanis
       }
       /* Load the Elliptic Curve defined in the Object by CKA_EC_PARAMS */
       e_ret_status = KMS_ECC_LoadCurve(pAttr, &EC_st);
-      KMS_Free(hSession, pAttr);
       if (e_ret_status != CKR_OK)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        e_ret_status = CKR_FUNCTION_FAILED+100000 + pAttr->size*100;
+        KMS_Free(hSession, pAttr);
         break;
       }
+	  KMS_Free(hSession, pAttr);
       p_ctx = KMS_Alloc(hSession, sizeof(kms_ecdsa_gk_ctx_t));
       if (p_ctx == NULL_PTR)
       {
@@ -609,21 +610,21 @@ CK_RV KMS_GenerateKeyPair(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanis
       /* Init the Elliptic Curve, passing the required memory */
       if (CA_ECCinitEC(&EC_st, &mb_st) != CA_ECC_SUCCESS)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        e_ret_status = CKR_FUNCTION_FAILED+10000;
         KMS_Free(hSession, p_ctx);
         break;
       }
       /* EC is initialized, now init the public key point*/
       if (CA_ECCinitPoint(&PubKey, &EC_st, &mb_st) != CA_ECC_SUCCESS)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        e_ret_status = CKR_FUNCTION_FAILED+20000;
         KMS_Free(hSession, p_ctx);
         break;
       }
       /* EC is initialized, now init the private key point*/
       if (CA_ECCinitPrivKey(&PrivKey, &EC_st, &mb_st) != CA_ECC_SUCCESS)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        e_ret_status = CKR_FUNCTION_FAILED+30000;
         KMS_Free(hSession, p_ctx);
         break;
       }
@@ -638,15 +639,16 @@ CK_RV KMS_GenerateKeyPair(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanis
 
       if (CA_RNGinit(&RNG_st,  &RNG_state) != CA_RNG_SUCCESS)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        e_ret_status = CKR_FUNCTION_FAILED+40000;
         KMS_Free(hSession, p_ctx);
         break;
       }
 
       /* Generate key pair */
-      if (CA_ECCkeyGen(PrivKey, PubKey, &RNG_state, &EC_st, &mb_st) != CA_ECC_SUCCESS)
+      if ((e_ret_status = CA_ECCkeyGen(PrivKey, PubKey, &RNG_state, &EC_st, &mb_st)) != CA_ECC_SUCCESS)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        // e_ret_status = CKR_FUNCTION_FAILED;
+		e_ret_status += 110000;
         KMS_Free(hSession, p_ctx);
         break;
       }
@@ -655,14 +657,14 @@ CK_RV KMS_GenerateKeyPair(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanis
       if (CA_ECCgetPointCoordinate(PubKey, CA_E_ECC_POINT_COORDINATE_X, p_ctx->pub_x,
                                    (int32_t *)(uint32_t) &(p_ctx->pub_size)) != CA_ECC_SUCCESS)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        e_ret_status = CKR_FUNCTION_FAILED+60000;
         KMS_Free(hSession, p_ctx);
         break;
       }
       if (CA_ECCgetPointCoordinate(PubKey, CA_E_ECC_POINT_COORDINATE_Y, p_ctx->pub_y,
                                    (int32_t *)(uint32_t) &(p_ctx->pub_size)) != CA_ECC_SUCCESS)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        e_ret_status = CKR_FUNCTION_FAILED+70000;
         KMS_Free(hSession, p_ctx);
         break;
       }
@@ -671,7 +673,7 @@ CK_RV KMS_GenerateKeyPair(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanis
                                                  p_ctx->der_pub, &dsize)
           != CKR_OK)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        e_ret_status = CKR_FUNCTION_FAILED+80000;
         KMS_Free(hSession, p_ctx);
         break;
       }
@@ -679,7 +681,7 @@ CK_RV KMS_GenerateKeyPair(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanis
       if (CA_ECCgetPrivKeyValue(PrivKey, &(p_ctx->priv[0]), (int32_t *)(uint32_t) &(p_ctx->priv_size))
           != CA_ECC_SUCCESS)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
+        e_ret_status = CKR_FUNCTION_FAILED+90000;
         KMS_Free(hSession, p_ctx);
         break;
       }
