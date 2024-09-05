@@ -37,7 +37,7 @@
 
 /* Private function prototypes -----------------------------------------------*/
 
-static uint8_t wrap_AbsA(uint8_t *P_pR,
+uint8_t wrap_AbsA(uint8_t *P_pR,
                          uint8_t const *P_pA,
                          uint8_t const *P_pB,
                          uint32_t P_sizeA,
@@ -58,7 +58,7 @@ static uint8_t wrap_AbsA(uint8_t *P_pR,
   * @param[in]  P_pSign Sign of R
   * @retval     WRAP_FAILURE, WRAP_SUCCESS
   */
-static uint8_t wrap_AbsA(uint8_t *P_pR,
+uint8_t wrap_AbsA(uint8_t *P_pR,
                          uint8_t const *P_pA,
                          uint8_t const *P_pB,
                          uint32_t P_sizeA,
