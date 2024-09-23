@@ -32,6 +32,7 @@
 #include "kms_objects.h"                /* KMS objects services */
 #include "kms_counter.h"                /* KMS counter services */
 #include "kms_low_level.h"
+#include "kms_random.h"
 #ifdef KMS_EXT_TOKEN_ENABLED
 #include "kms_ext_token.h"              /* KMS external token services */
 #endif /* KMS_EXT_TOKEN_ENABLED */
@@ -2318,8 +2319,7 @@ CK_RV KMS_Entry(KMS_FunctionID_t eID, va_list arguments)
         }
       }
 #else /* KMS_EXT_TOKEN_ENABLED */
-      /*  KMS_GenerateKeyPair(); not yet supported */
-      e_ret_status = CKR_FUNCTION_NOT_SUPPORTED;
+      e_ret_status = KMS_GenerateRandom(hSession, pRandomData, ulRandomLen);
 #endif /* KMS_EXT_TOKEN_ENABLED */
       break;
     }

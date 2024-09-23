@@ -240,6 +240,8 @@ int32_t CA_ECCkeyGen(CA_ECCprivKey_stt *P_pPrivKey,
 int32_t CA_RNGinit(const CA_RNGinitInput_stt *P_pInputData, CA_RNGstate_stt *P_pRandomState);
 int32_t CA_RNGfree(CA_RNGstate_stt *P_pRandomState);
 
+int32_t CA_GenerateRandom(uint8_t *pRandomData, uint32_t ulRandomLen);
+
 #endif /* defined(CA_ROUTE_ECC_ECDSA) && ((CA_ROUTE_ECC_ECDSA & CA_ROUTE_MASK) == CA_ROUTE_HAL) */
 
 #ifdef __cplusplus
