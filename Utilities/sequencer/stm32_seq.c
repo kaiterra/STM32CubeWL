@@ -198,6 +198,11 @@ void UTIL_SEQ_DeInit( void )
 {
 }
 
+static uint32_t _in_progress_tasks;
+uint32_t debug_get_in_progress_tasks(void) {
+	return _in_progress_tasks;
+}
+
 /**
  * This function can be nested.
  * That is the reason why many variables that are used only in that function are declared static.
@@ -287,7 +292,9 @@ void UTIL_SEQ_Run( UTIL_SEQ_bm_t Mask_bm )
     UTIL_SEQ_EXIT_CRITICAL_SECTION( );
 
     /* Execute the task */
+	_in_progress_tasks += (1 << CurrentTaskIdx);
     TaskCb[CurrentTaskIdx]( );
+	_in_progress_tasks -= (1 << CurrentTaskIdx);
 
     local_taskset = TaskSet;
     local_evtset = EvtSet;

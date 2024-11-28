@@ -88,6 +88,7 @@
   *
   */
 static UTIL_TIMER_Object_t *TimerListHead = NULL;
+static uint32_t _irq_call_count;
 
 /**
   *  @}
@@ -152,6 +153,8 @@ UTIL_TIMER_Status_t UTIL_TIMER_Start( UTIL_TIMER_Object_t *TimerObject)
   uint32_t elapsedTime;
   uint32_t minValue;
   uint32_t ticks;
+
+  _irq_call_count += 2;
     
   if(( TimerObject != NULL ) && ( TimerExists( TimerObject ) == false ) && (TimerObject->IsRunning == 0U))
   {
@@ -193,6 +196,8 @@ UTIL_TIMER_Status_t UTIL_TIMER_Start( UTIL_TIMER_Object_t *TimerObject)
   {
     ret =  UTIL_TIMER_INVALID_PARAM;
   }
+
+  _irq_call_count -= 2;
   return ret;
 }
 
@@ -219,6 +224,8 @@ UTIL_TIMER_Status_t UTIL_TIMER_StartWithPeriod( UTIL_TIMER_Object_t *TimerObject
 UTIL_TIMER_Status_t UTIL_TIMER_Stop( UTIL_TIMER_Object_t *TimerObject )
 {
   UTIL_TIMER_Status_t  ret = UTIL_TIMER_OK;
+
+  _irq_call_count += 4;
 
   if (NULL != TimerObject)
   {
@@ -279,6 +286,8 @@ UTIL_TIMER_Status_t UTIL_TIMER_Stop( UTIL_TIMER_Object_t *TimerObject )
   {
     ret = UTIL_TIMER_INVALID_PARAM;
   }
+
+  _irq_call_count -= 4;
   return ret;
 }
 
@@ -362,7 +371,6 @@ uint32_t UTIL_TIMER_GetFirstRemainingTime(void)
 	return NextTimer;
 }
 
-static uint32_t _irq_call_count;
 void debug_timer_next_timestamp(bool *has_head, uint32_t *next_timestamp, uint32_t *irq_call_count) {
 	*has_head = false;
 	*next_timestamp = 0;
@@ -378,8 +386,8 @@ void UTIL_TIMER_IRQ_Handler( void )
   UTIL_TIMER_Object_t* cur;
   uint32_t old, now, DeltaContext;
 
-  UTIL_TIMER_ENTER_CRITICAL_SECTION();
   ++_irq_call_count;
+  UTIL_TIMER_ENTER_CRITICAL_SECTION();
 
   old  =  UTIL_TimerDriver.GetTimerContext( );
   now  =  UTIL_TimerDriver.SetTimerContext( );
@@ -425,6 +433,7 @@ void UTIL_TIMER_IRQ_Handler( void )
     TimerSetTimeout( TimerListHead );
   }
   UTIL_TIMER_EXIT_CRITICAL_SECTION();
+  --_irq_call_count;
 }
 
 UTIL_TIMER_Time_t UTIL_TIMER_GetCurrentTime(void)
