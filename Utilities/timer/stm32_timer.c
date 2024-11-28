@@ -410,7 +410,6 @@ void UTIL_TIMER_IRQ_Handler( void )
       }
       cur = cur->Next;
     } while(cur != NULL);
-	TimerListHead->Timestamp = 0;
   }
 
   /* Execute expired timer and update the list */
