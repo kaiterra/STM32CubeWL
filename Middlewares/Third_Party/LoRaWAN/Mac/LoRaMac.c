@@ -1015,6 +1015,7 @@ static void ProcessRadioTxDone( void )
     TimerSetValue( &MacCtx.RxWindowTimer2, MacCtx.RxWindow2Delay - offset );
     TimerStart( &MacCtx.RxWindowTimer2 );
     CRITICAL_SECTION_END( );
+	MW_LOG(TS_OFF, VLEVEL_H, "Set rxtimer %d rx2timer %d\r\n", MacCtx.RxWindow1Delay - offset, MacCtx.RxWindow2Delay - offset);
 #else
     if (Nvm.MacGroup2.NetworkActivation == ACTIVATION_TYPE_NONE)
     {

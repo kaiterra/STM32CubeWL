@@ -362,12 +362,24 @@ uint32_t UTIL_TIMER_GetFirstRemainingTime(void)
 	return NextTimer;
 }
 
+static uint32_t _irq_call_count;
+void debug_timer_next_timestamp(bool *has_head, uint32_t *next_timestamp, uint32_t *irq_call_count) {
+	*has_head = false;
+	*next_timestamp = 0;
+	*irq_call_count = _irq_call_count;
+	if (TimerListHead != NULL) {
+		*has_head = true;
+		*next_timestamp = (TimerListHead->Timestamp & ~0x01) | (TimerListHead->IsPending ? 1 : 0);
+	}
+}
+
 void UTIL_TIMER_IRQ_Handler( void )
 {
   UTIL_TIMER_Object_t* cur;
   uint32_t old, now, DeltaContext;
 
   UTIL_TIMER_ENTER_CRITICAL_SECTION();
+  ++_irq_call_count;
 
   old  =  UTIL_TimerDriver.GetTimerContext( );
   now  =  UTIL_TimerDriver.SetTimerContext( );
@@ -390,6 +402,7 @@ void UTIL_TIMER_IRQ_Handler( void )
       }
       cur = cur->Next;
     } while(cur != NULL);
+	TimerListHead->Timestamp = 0;
   }
 
   /* Execute expired timer and update the list */
