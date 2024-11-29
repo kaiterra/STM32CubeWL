@@ -40,6 +40,7 @@
   */
 #include "radio.h"
 #include "RegionAS923.h"
+#include "mw_log_conf.h"
 
 // Definitions
 #define CHANNELS_MASK_SIZE                1
@@ -54,78 +55,30 @@
  */
 #define AS923_CARRIER_SENSE_TIME                    5
 
-#ifndef REGION_AS923_DEFAULT_CHANNEL_PLAN
-#define REGION_AS923_DEFAULT_CHANNEL_PLAN CHANNEL_PLAN_GROUP_AS923_1
-#endif
 
-#if( REGION_AS923_DEFAULT_CHANNEL_PLAN == CHANNEL_PLAN_GROUP_AS923_1 )
-
-// Channel plan CHANNEL_PLAN_GROUP_AS923_1
-
-#define REGION_AS923_FREQ_OFFSET          0
-
-#define AS923_MIN_RF_FREQUENCY            915000000
-#define AS923_MAX_RF_FREQUENCY            928000000
-
-#elif ( REGION_AS923_DEFAULT_CHANNEL_PLAN == CHANNEL_PLAN_GROUP_AS923_2 )
-
-// Channel plan CHANNEL_PLAN_GROUP_AS923_2
-// -1.8MHz
-#define REGION_AS923_FREQ_OFFSET          ( ( ~( 0xFFFFB9B0 ) + 1 ) * 100 )
-
-#define AS923_MIN_RF_FREQUENCY            915000000
-#define AS923_MAX_RF_FREQUENCY            928000000
-
-#elif ( REGION_AS923_DEFAULT_CHANNEL_PLAN == CHANNEL_PLAN_GROUP_AS923_3 )
-
-// Channel plan CHANNEL_PLAN_GROUP_AS923_3
-// -6.6MHz
-#define REGION_AS923_FREQ_OFFSET          ( ( ~( 0xFFFEFE30 ) + 1 ) * 100 )
-
-#define AS923_MIN_RF_FREQUENCY            915000000
-#define AS923_MAX_RF_FREQUENCY            928000000
-
-#elif ( REGION_AS923_DEFAULT_CHANNEL_PLAN == CHANNEL_PLAN_GROUP_AS923_4 )
-
-// Channel plan CHANNEL_PLAN_GROUP_AS923_4
-// -5.90MHz
-#define REGION_AS923_FREQ_OFFSET          ( ( ~( 0xFFFF1988 ) + 1 ) * 100 )
-
-#define AS923_MIN_RF_FREQUENCY            917000000
-#define AS923_MAX_RF_FREQUENCY            920000000
-
-#elif ( REGION_AS923_DEFAULT_CHANNEL_PLAN == CHANNEL_PLAN_GROUP_AS923_1_JP )
-
-// Channel plan CHANNEL_PLAN_GROUP_AS923_1_JP
-
-#define REGION_AS923_FREQ_OFFSET          0
+// Channel plan CHANNEL_PLAN_GROUP_AS923
+static uint32_t region_as923_freq_offset 		  = 0;
 
 /*!
  * Restrict AS923 frequencies to channels 24 to 38
  * Center frequencies 920.6 MHz to 923.4 MHz @ 200 kHz max bandwidth
  */
-#define AS923_MIN_RF_FREQUENCY            920600000
-#define AS923_MAX_RF_FREQUENCY            923400000
+static uint32_t as923_min_rf_frequency            = 915000000;
+static uint32_t as923_max_rf_frequency            = 928000000;
 
 /*!
  * Specifies the reception bandwidth to be used while executing the LBT
  * Max channel bandwidth is 200 kHz
  */
-#define AS923_LBT_RX_BANDWIDTH            200000
+static uint32_t as923_lbt_rx_bandwidth            = 200000;
+static uint32_t as923_tx_max_datarate			  = AS923_TX_MAX_DATARATE;
+static uint32_t as923_rx_max_datarate             = AS923_RX_MAX_DATARATE;
+static uint32_t as923_default_uplink_dwell_time   = AS923_DEFAULT_UPLINK_DWELL_TIME;
+static uint32_t as923_default_downlink_dwell_time = AS923_DEFAULT_DOWNLINK_DWELL_TIME;
 
-#undef AS923_TX_MAX_DATARATE
-#define AS923_TX_MAX_DATARATE             DR_5
+// record as923 region group
+static uint8_t channel_plan_group_as923 = CHANNEL_PLAN_GROUP_AS923_1;
 
-#undef AS923_RX_MAX_DATARATE
-#define AS923_RX_MAX_DATARATE             DR_5
-
-#undef AS923_DEFAULT_UPLINK_DWELL_TIME
-#define AS923_DEFAULT_UPLINK_DWELL_TIME   0
-
-#undef AS923_DEFAULT_DOWNLINK_DWELL_TIME
-#define AS923_DEFAULT_DOWNLINK_DWELL_TIME 0
-
-#endif /* REGION_AS923_DEFAULT_CHANNEL_PLAN */
 
 #if defined( REGION_AS923 )
 /*
@@ -149,7 +102,7 @@ static bool VerifyRfFreq( uint32_t freq )
         return false;
     }
 
-    if( ( freq < AS923_MIN_RF_FREQUENCY ) || ( freq > AS923_MAX_RF_FREQUENCY ) )
+    if( ( freq < as923_min_rf_frequency ) || ( freq > as923_max_rf_frequency ) )
     {
         return false;
     }
@@ -215,7 +168,7 @@ PhyParam_t RegionAS923GetPhyParam( GetPhyParams_t* getPhy )
             RegionCommonGetNextLowerTxDrParams_t nextLowerTxDrParams =
             {
                 .CurrentDr = getPhy->Datarate,
-                .MaxDr = ( int8_t )AS923_TX_MAX_DATARATE,
+                .MaxDr = ( int8_t )as923_tx_max_datarate,
                 .MinDr = ( int8_t )( ( getPhy->UplinkDwellTime == 0 ) ? AS923_TX_MIN_DATARATE : AS923_DWELL_LIMIT_DATARATE ),
                 .NbChannels = AS923_MAX_NB_CHANNELS,
                 .ChannelsMask = RegionNvmGroup2->ChannelsMask,
@@ -323,7 +276,7 @@ PhyParam_t RegionAS923GetPhyParam( GetPhyParams_t* getPhy )
         }
         case PHY_DEF_RX2_FREQUENCY:
         {
-            phyParam.Value = AS923_RX_WND_2_FREQ - REGION_AS923_FREQ_OFFSET;
+            phyParam.Value = AS923_RX_WND_2_FREQ - region_as923_freq_offset;
             break;
         }
         case PHY_DEF_RX2_DR:
@@ -353,12 +306,12 @@ PhyParam_t RegionAS923GetPhyParam( GetPhyParams_t* getPhy )
         }
         case PHY_DEF_UPLINK_DWELL_TIME:
         {
-            phyParam.Value = AS923_DEFAULT_UPLINK_DWELL_TIME;
+            phyParam.Value = as923_default_uplink_dwell_time;
             break;
         }
         case PHY_DEF_DOWNLINK_DWELL_TIME:
         {
-            phyParam.Value = AS923_DEFAULT_DOWNLINK_DWELL_TIME;
+            phyParam.Value = as923_default_downlink_dwell_time;
             break;
         }
         case PHY_DEF_MAX_EIRP:
@@ -373,7 +326,7 @@ PhyParam_t RegionAS923GetPhyParam( GetPhyParams_t* getPhy )
         }
         case PHY_BEACON_CHANNEL_FREQ:
         {
-            phyParam.Value = AS923_BEACON_CHANNEL_FREQ - REGION_AS923_FREQ_OFFSET;
+            phyParam.Value = AS923_BEACON_CHANNEL_FREQ - region_as923_freq_offset;
             break;
         }
         case PHY_BEACON_FORMAT:
@@ -393,7 +346,7 @@ PhyParam_t RegionAS923GetPhyParam( GetPhyParams_t* getPhy )
 #if (defined( REGION_VERSION ) && ( REGION_VERSION == 0x01010003 ))
             phyParam.Value = AS923_PING_SLOT_CHANNEL_FREQ;
 #elif (defined( REGION_VERSION ) && ( REGION_VERSION == 0x02010001 ))
-            phyParam.Value = AS923_PING_SLOT_CHANNEL_FREQ - REGION_AS923_FREQ_OFFSET;
+            phyParam.Value = AS923_PING_SLOT_CHANNEL_FREQ - region_as923_freq_offset;
 #endif /* REGION_VERSION */
             break;
         }
@@ -435,9 +388,64 @@ void RegionAS923SetBandTxDone( SetBandTxDoneParams_t* txDone )
 #endif /* REGION_AS923 */
 }
 
-void RegionAS923InitDefaults( InitDefaultsParams_t* params )
+void RegionAS923InitDefaults( LoRaMacRegion_t region, InitDefaultsParams_t* params )
 {
 #if defined( REGION_AS923 )
+	MW_LOG( TS_ON, VLEVEL_ALWAYS, "RegionAS923InitDefaults\r\n");
+	
+	// accroding region to choose parameters
+	as923_tx_max_datarate			  = AS923_TX_MAX_DATARATE;
+	as923_rx_max_datarate             = AS923_RX_MAX_DATARATE;
+	as923_default_uplink_dwell_time   = AS923_DEFAULT_UPLINK_DWELL_TIME;
+	as923_default_downlink_dwell_time = AS923_DEFAULT_DOWNLINK_DWELL_TIME;
+	
+	switch( region )
+	{
+		case LORAMAC_REGION_AS923:
+			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_1;
+		
+			region_as923_freq_offset 		  = 0;
+		    as923_min_rf_frequency 		   	  = 915000000;
+		    as923_max_rf_frequency 			  = 928000000;
+			break;
+		case LORAMAC_REGION_AS923_2:
+			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_2;
+		
+			region_as923_freq_offset 		  = ( ( ~( 0xFFFFB9B0 ) + 1 ) * 100 );
+		    as923_min_rf_frequency 			  = 915000000;
+		    as923_max_rf_frequency 		 	  = 928000000;
+			break;
+		case LORAMAC_REGION_AS923_3:
+			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_3;
+		
+			region_as923_freq_offset 		  = ( ( ~( 0xFFFEFE30 ) + 1 ) * 100 );
+		    as923_min_rf_frequency 			  = 915000000;
+		    as923_max_rf_frequency 			  = 928000000;
+			break;
+		case LORAMAC_REGION_AS923_4:
+			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_4;
+		
+			region_as923_freq_offset 		  = ( ( ~( 0xFFFF1988 ) + 1 ) * 100 );
+		    as923_min_rf_frequency 			  = 917000000;
+		    as923_max_rf_frequency 			  = 920000000;
+			break;
+		case LORAMAC_REGION_AS923_1_JP:
+			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_1_JP;
+		
+			region_as923_freq_offset 		  = 0;
+		    as923_min_rf_frequency 			  = 920600000;
+		    as923_max_rf_frequency 			  = 923400000;
+		
+			as923_lbt_rx_bandwidth            = 200000;
+		    as923_tx_max_datarate			  = DR_5;
+		    as923_rx_max_datarate             = DR_5;
+		    as923_default_uplink_dwell_time   = 0;
+		    as923_default_downlink_dwell_time = 0;
+			break;
+		default:
+			break;
+	}
+		
     Band_t bands[AS923_MAX_NB_BANDS] =
     {
         AS923_BAND0
@@ -471,8 +479,8 @@ void RegionAS923InitDefaults( InitDefaultsParams_t* params )
             RegionNvmGroup2->Channels[1] = ( ChannelParams_t ) AS923_LC2;
 
             // Apply frequency offset
-            RegionNvmGroup2->Channels[0].Frequency -= REGION_AS923_FREQ_OFFSET;
-            RegionNvmGroup2->Channels[1].Frequency -= REGION_AS923_FREQ_OFFSET;
+            RegionNvmGroup2->Channels[0].Frequency -= region_as923_freq_offset;
+            RegionNvmGroup2->Channels[1].Frequency -= region_as923_freq_offset;
 
             // Default ChannelsMask
             RegionNvmGroup2->ChannelsDefaultMask[0] = LC( 1 ) + LC( 2 );
@@ -480,10 +488,11 @@ void RegionAS923InitDefaults( InitDefaultsParams_t* params )
             // Update the channels mask
             RegionCommonChanMaskCopy( RegionNvmGroup2->ChannelsMask, RegionNvmGroup2->ChannelsDefaultMask, CHANNELS_MASK_SIZE );
 
-#if ( REGION_AS923_DEFAULT_CHANNEL_PLAN == CHANNEL_PLAN_GROUP_AS923_1_JP )
-            RegionNvmGroup2->RssiFreeThreshold = AS923_RSSI_FREE_TH;
-            RegionNvmGroup2->CarrierSenseTime = AS923_CARRIER_SENSE_TIME;
-#endif
+			if( channel_plan_group_as923 == CHANNEL_PLAN_GROUP_AS923_1_JP ) 
+			{
+				RegionNvmGroup2->RssiFreeThreshold = AS923_RSSI_FREE_TH;
+				RegionNvmGroup2->CarrierSenseTime = AS923_CARRIER_SENSE_TIME;
+			}
             break;
         }
         case INIT_TYPE_RESET_TO_DEFAULT_CHANNELS:
@@ -522,11 +531,11 @@ bool RegionAS923Verify( VerifyParams_t* verify, PhyAttribute_t phyAttribute )
         {
             if( verify->DatarateParams.UplinkDwellTime == 0 )
             {
-                return RegionCommonValueInRange( verify->DatarateParams.Datarate, AS923_TX_MIN_DATARATE, AS923_TX_MAX_DATARATE );
+                return RegionCommonValueInRange( verify->DatarateParams.Datarate, AS923_TX_MIN_DATARATE, as923_tx_max_datarate );
             }
             else
             {
-                return RegionCommonValueInRange( verify->DatarateParams.Datarate, AS923_DWELL_LIMIT_DATARATE, AS923_TX_MAX_DATARATE );
+                return RegionCommonValueInRange( verify->DatarateParams.Datarate, AS923_DWELL_LIMIT_DATARATE, as923_tx_max_datarate );
             }
         }
         case PHY_DEF_TX_DR:
@@ -537,11 +546,11 @@ bool RegionAS923Verify( VerifyParams_t* verify, PhyAttribute_t phyAttribute )
         {
             if( verify->DatarateParams.DownlinkDwellTime == 0 )
             {
-                return RegionCommonValueInRange( verify->DatarateParams.Datarate, AS923_RX_MIN_DATARATE, AS923_RX_MAX_DATARATE );
+                return RegionCommonValueInRange( verify->DatarateParams.Datarate, AS923_RX_MIN_DATARATE, as923_rx_max_datarate );
             }
             else
             {
-                return RegionCommonValueInRange( verify->DatarateParams.Datarate, AS923_DWELL_LIMIT_DATARATE, AS923_RX_MAX_DATARATE );
+                return RegionCommonValueInRange( verify->DatarateParams.Datarate, AS923_DWELL_LIMIT_DATARATE, as923_rx_max_datarate );
             }
         }
         case PHY_DEF_TX_POWER:
@@ -653,7 +662,7 @@ void RegionAS923ComputeRxWindowParameters( int8_t datarate, uint8_t minRxSymbols
     uint32_t tSymbolInUs = 0;
 
     // Get the datarate, perform a boundary check
-    rxConfigParams->Datarate = MIN( datarate, AS923_RX_MAX_DATARATE );
+    rxConfigParams->Datarate = MIN( datarate, as923_rx_max_datarate );
     rxConfigParams->Bandwidth = RegionCommonGetBandwidth( rxConfigParams->Datarate, BandwidthsAS923 );
 
     if( rxConfigParams->Datarate == DR_7 )
@@ -854,7 +863,7 @@ uint8_t RegionAS923LinkAdrReq( LinkAdrReqParams_t* linkAdrReq, int8_t* drOut, in
     linkAdrVerifyParams.NbChannels = AS923_MAX_NB_CHANNELS;
     linkAdrVerifyParams.ChannelsMask = &chMask;
     linkAdrVerifyParams.MinDatarate = ( int8_t )phyParam.Value;
-    linkAdrVerifyParams.MaxDatarate = AS923_TX_MAX_DATARATE;
+    linkAdrVerifyParams.MaxDatarate = as923_tx_max_datarate;
     linkAdrVerifyParams.Channels = RegionNvmGroup2->Channels;
     linkAdrVerifyParams.MinTxPower = AS923_MIN_TX_POWER;
     linkAdrVerifyParams.MaxTxPower = AS923_MAX_TX_POWER;
@@ -894,7 +903,7 @@ uint8_t RegionAS923RxParamSetupReq( RxParamSetupReqParams_t* rxParamSetupReq )
     }
 
     // Verify datarate
-    if( RegionCommonValueInRange( rxParamSetupReq->Datarate, AS923_RX_MIN_DATARATE, AS923_RX_MAX_DATARATE ) == false )
+    if( RegionCommonValueInRange( rxParamSetupReq->Datarate, AS923_RX_MIN_DATARATE, as923_rx_max_datarate ) == false )
     {
         status &= 0xFD; // Datarate KO
     }
@@ -1055,31 +1064,35 @@ LoRaMacStatus_t RegionAS923NextChannel( NextChanParams_t* nextChanParams, uint8_
 
     if( status == LORAMAC_STATUS_OK )
     {
-#if ( REGION_AS923_DEFAULT_CHANNEL_PLAN == CHANNEL_PLAN_GROUP_AS923_1_JP )
-        // Executes the LBT algorithm when operating in Japan
-        uint8_t channelNext = 0;
+		if( channel_plan_group_as923 == CHANNEL_PLAN_GROUP_AS923_1_JP ) 
+		{
+			// Executes the LBT algorithm when operating in Japan
+			uint8_t channelNext = 0;
 
-        for( uint8_t  i = 0, j = randr( 0, nbEnabledChannels - 1 ); i < AS923_MAX_NB_CHANNELS; i++ )
-        {
-            channelNext = enabledChannels[j];
-            j = ( j + 1 ) % nbEnabledChannels;
+			for( uint8_t  i = 0, j = randr( 0, nbEnabledChannels - 1 ); i < AS923_MAX_NB_CHANNELS; i++ )
+			{
+				channelNext = enabledChannels[j];
+				j = ( j + 1 ) % nbEnabledChannels;
 
-            // Perform carrier sense for AS923_CARRIER_SENSE_TIME
-            // If the channel is free, we can stop the LBT mechanism
-            if( Radio.IsChannelFree( RegionNvmGroup2->Channels[channelNext].Frequency, AS923_LBT_RX_BANDWIDTH, RegionNvmGroup2->RssiFreeThreshold, RegionNvmGroup2->CarrierSenseTime ) == true )
-            {
-                // Free channel found
-                *channel = channelNext;
-                return LORAMAC_STATUS_OK;
-            }
-        }
-        // Even if one or more channels are available according to the channel plan, no free channel
-        // was found during the LBT procedure.
-        status = LORAMAC_STATUS_NO_FREE_CHANNEL_FOUND;
-#else
-        // We found a valid channel
-        *channel = enabledChannels[randr( 0, nbEnabledChannels - 1 )];
-#endif
+				// Perform carrier sense for AS923_CARRIER_SENSE_TIME
+				// If the channel is free, we can stop the LBT mechanism
+				if( Radio.IsChannelFree( RegionNvmGroup2->Channels[channelNext].Frequency, as923_lbt_rx_bandwidth, RegionNvmGroup2->RssiFreeThreshold, RegionNvmGroup2->CarrierSenseTime ) == true )
+				{
+					// Free channel found
+					*channel = channelNext;
+					return LORAMAC_STATUS_OK;
+				}
+			}
+			// Even if one or more channels are available according to the channel plan, no free channel
+			// was found during the LBT procedure.
+			status = LORAMAC_STATUS_NO_FREE_CHANNEL_FOUND;
+		}
+		else
+		{
+			// We found a valid channel
+			*channel = enabledChannels[randr( 0, nbEnabledChannels - 1 )];
+		}
+
     }
     else if( status == LORAMAC_STATUS_NO_CHANNEL_FOUND )
     {
@@ -1110,11 +1123,11 @@ LoRaMacStatus_t RegionAS923ChannelAdd( ChannelAddParams_t* channelAdd )
     }
 
     // Validate the datarate range
-    if( RegionCommonValueInRange( channelAdd->NewChannel->DrRange.Fields.Min, AS923_TX_MIN_DATARATE, AS923_TX_MAX_DATARATE ) == false )
+    if( RegionCommonValueInRange( channelAdd->NewChannel->DrRange.Fields.Min, AS923_TX_MIN_DATARATE, as923_tx_max_datarate ) == false )
     {
         drInvalid = true;
     }
-    if( RegionCommonValueInRange( channelAdd->NewChannel->DrRange.Fields.Max, AS923_TX_MIN_DATARATE, AS923_TX_MAX_DATARATE ) == false )
+    if( RegionCommonValueInRange( channelAdd->NewChannel->DrRange.Fields.Max, AS923_TX_MIN_DATARATE, as923_tx_max_datarate ) == false )
     {
         drInvalid = true;
     }
