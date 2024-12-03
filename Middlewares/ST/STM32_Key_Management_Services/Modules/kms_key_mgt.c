@@ -407,6 +407,18 @@ CK_RV          KMS_DeriveKey(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMecha
       (void)CA_ECCsetPointCoordinate(pubKey, CA_E_ECC_POINT_COORDINATE_X, p_ctx->pub_x, (int32_t)(p_ctx->pub_size));
       (void)CA_ECCsetPointCoordinate(pubKey, CA_E_ECC_POINT_COORDINATE_Y, p_ctx->pub_y, (int32_t)(p_ctx->pub_size));
 
+	  /* Validate the public key we've just been given */
+	  e_ret_status = CA_ECCvalidatePubKey(pubKey, &EC_st, &mb_st);
+	  if (e_ret_status != CKR_OK)
+      {
+        if (e_ret_status == CA_ECC_ERR_BAD_PUBLIC_KEY) {
+          e_ret_status = CKR_ATTRIBUTE_VALUE_INVALID;
+        }
+        /* Free allocated context upon error */
+        KMS_Free(hSession, p_ctx);
+        break;
+      }
+
       /* The CKA_VALUE attribute, specify the private key for scalar multiplication */
       e_ret_status = KMS_Objects_SearchAttributes(CKA_VALUE, pkms_object, &pAttr);
       if (e_ret_status != CKR_OK)
@@ -644,9 +656,8 @@ CK_RV KMS_GenerateKeyPair(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanis
       }
 
       /* Generate key pair */
-      if (CA_ECCkeyGen(PrivKey, PubKey, &RNG_state, &EC_st, &mb_st) != CA_ECC_SUCCESS)
+      if ((e_ret_status = CA_ECCkeyGen(PrivKey, PubKey, &RNG_state, &EC_st, &mb_st)) != CA_ECC_SUCCESS)
       {
-        e_ret_status = CKR_FUNCTION_FAILED;
         KMS_Free(hSession, p_ctx);
         break;
       }

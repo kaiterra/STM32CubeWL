@@ -37,7 +37,7 @@
 
 /* Private function prototypes -----------------------------------------------*/
 
-static uint8_t wrap_AbsA(uint8_t *P_pR,
+uint8_t wrap_AbsA(uint8_t *P_pR,
                          uint8_t const *P_pA,
                          uint8_t const *P_pB,
                          uint32_t P_sizeA,
@@ -58,7 +58,7 @@ static uint8_t wrap_AbsA(uint8_t *P_pR,
   * @param[in]  P_pSign Sign of R
   * @retval     WRAP_FAILURE, WRAP_SUCCESS
   */
-static uint8_t wrap_AbsA(uint8_t *P_pR,
+uint8_t wrap_AbsA(uint8_t *P_pR,
                          uint8_t const *P_pA,
                          uint8_t const *P_pB,
                          uint32_t P_sizeA,
@@ -704,12 +704,84 @@ int32_t CA_ECDSAverify(const uint8_t      *P_pDigest,
   */
 int32_t CA_ECCvalidatePubKey(const CA_ECpoint_stt *pECCpubKey, const CA_EC_stt *P_pECctx, CA_membuf_stt *P_pMemBuf)
 {
-  (void)pECCpubKey;
-  (void)P_pECctx;
-  (void)P_pMemBuf;
+	int ret = 0;
+	PKA_HandleTypeDef *hpka = NULL;
+	PKA_PointCheckInTypeDef in = {0};
+	uint8_t tmp_x[CA_CRL_ECC_P256_SIZE];
+	uint8_t tmp_y[CA_CRL_ECC_P256_SIZE];
+	uint8_t wrap_absA[CA_CRL_ECC_P256_SIZE];
+	uint8_t wrap_sign;
 
-  /* Nothing special to do, simply return success */
-  return CA_ECC_SUCCESS;
+	/* Check parameters */
+	if ((pECCpubKey == NULL) || (P_pECctx == NULL) || (P_pMemBuf == NULL)) {
+		return CA_ECC_ERR_BAD_PARAMETER;
+	}
+
+	// We only implemented this one, since it's the only one we need
+	if (P_pECctx->mAsize != CA_CRL_ECC_P256_SIZE) {
+		ret = CA_ECC_ERR_BAD_CONTEXT;
+		goto exit;
+  	}
+
+	/* HAL initialisation */
+	((CA_EC_stt *)(uint32_t)P_pECctx)->hpka.Instance = CA_PKA_INSTANCE;
+	((CA_EC_stt *)(uint32_t)P_pECctx)->hpka.State = HAL_PKA_STATE_RESET;
+	((CA_EC_stt *)(uint32_t)P_pECctx)->hpka.ErrorCode = HAL_PKA_ERROR_NONE;
+	ret = HAL_PKA_Init(&((CA_EC_stt *)(uint32_t)P_pECctx)->hpka);
+	if (ret != 0) {
+		goto exit;
+	}
+	hpka = (PKA_HandleTypeDef *)&P_pECctx->hpka;
+
+	// NULL: don't retrieve the size, since we already know what it is
+	ret = wrap_BigNum_to_uint8(tmp_x, pECCpubKey->pmX, NULL);
+	if (ret != 0) {
+		goto exit;
+	}
+	ret = wrap_BigNum_to_uint8(tmp_y, pECCpubKey->pmY, NULL);
+	if (ret != 0) {
+		goto exit;
+	}
+
+	/* Compute |a| to transmit it to PKA */
+	ret = wrap_AbsA(wrap_absA,
+	                              P_pECctx->pmA,
+	                              P_pECctx->pmP,
+	                              (uint32_t)(P_pECctx->mAsize),
+	                              (uint32_t)(P_pECctx->mBsize),
+	                              sizeof(wrap_absA),
+	                              &wrap_sign);
+	if (ret != 0) {
+		goto exit;
+	}
+
+	in.modulusSize = P_pECctx->mAsize;      // Length of modulus, coefA, pointX, and pointY, in bytes
+	in.coefSign = wrap_sign;                // Curve coefficient a sign (0: positive, 1: negative)
+	in.coefA = wrap_absA;                   // Pointer to curve coefficient |a| (Array of modulusSize elements)
+	in.coefB = P_pECctx->pmB;               // Curve coefficient B
+	in.modulus = P_pECctx->pmP;             // Pointer to curve modulus value p (Array of modulusSize elements)
+	in.pointX = tmp_x;               // Pointer to point P coordinate xP (Array of modulusSize elements)
+	in.pointY = tmp_y;               // Pointer to point P coordinate yP (Array of modulusSize elements)
+
+	ret = HAL_PKA_PointCheck(hpka, &in, 5000);
+	if (ret != 0) {
+		goto exit;
+	}
+
+	if (HAL_PKA_PointCheck_IsOnCurve(hpka) != 1) {
+		ret = CA_ECC_ERR_BAD_PUBLIC_KEY;
+		goto exit;
+	}
+
+exit:
+	if (hpka != NULL) {
+		int32_t tmp = HAL_PKA_DeInit(hpka);
+		if (tmp != 0) {
+			// Return this error only if no other errors were generated
+			ret = tmp + 10000 * __LINE__;
+		}
+	}
+	return ret;
 }
 
 #endif /* (CA_ROUTE_ECC_ECDSA & CA_ROUTE_MASK) == CA_ROUTE_HAL */

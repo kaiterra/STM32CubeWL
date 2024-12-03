@@ -179,6 +179,70 @@ int32_t CA_ECCvalidatePubKey(const CA_ECpoint_stt *pECCpubKey, const CA_EC_stt *
 #endif /* (CA_ROUTE_ECC_ECDSA & CA_ROUTE_MASK) == CA_ROUTE_HAL */
 /* <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< ECC ECDSA */
 
+/* Stuff added by Kaiterra */
+#if defined(CA_ROUTE_ECC_ECDSA) && ((CA_ROUTE_ECC_ECDSA & CA_ROUTE_MASK) == CA_ROUTE_HAL)
+
+/* Typedef ------------------------------------------------------------------*/
+/**
+  * @brief  Structure that contains the RNG stat
+  */
+typedef struct {
+	uint8_t mRNGstate[4];  /*!< Underlying DRBG context. It is initialized by \ref RNGinit */
+
+	int32_t mDRBGtype;     /*!< Used to check if the random state has been mFlag */
+
+	uint32_t mFlag;        /*!< Used to check if the random state has been mFlag */
+}
+CA_RNGstate_stt;
+
+/**
+  * @brief  Structure used by RNGinit to initialize a DRBG
+  */
+typedef struct {
+
+	uint8_t *pmEntropyData;   /*!< The entropy data input */
+
+	int32_t mEntropyDataSize; /*!< Size of the entropy data input */
+
+	uint8_t *pmNonce;         /*!< The Nonce data */
+
+	int32_t mNonceSize;       /*!< Size of the Nonce */
+
+	uint8_t *pmPersData;      /*!< Personalization String */
+
+	int32_t mPersDataSize;    /*!< Size of personalization string*/
+} CA_RNGinitInput_stt;
+
+/* Exported functions -------------------------------------------------------*/
+
+int32_t CA_ECCinitPrivKey(CA_ECCprivKey_stt **P_ppECCprivKey, CA_EC_stt *P_pECctx, membuf_stt *P_pMemBuf);
+int32_t CA_ECCfreePrivKey(CA_ECCprivKey_stt **P_pECCprivKey, CA_membuf_stt *P_pMemBuf);
+int32_t CA_ECCsetPrivKeyValue(CA_ECCprivKey_stt *P_pECCprivKey,
+                              const uint8_t *P_pPrivateKey,
+                              int32_t P_privateKeySize);
+int32_t CA_ECCgetPrivKeyValue(const CA_ECCprivKey_stt *P_pECCprivKey,
+                              uint8_t *P_pPrivateKey,
+                              int32_t *P_pPrivateKeySize);
+int32_t CA_ECCscalarMul(const CA_ECpoint_stt *P_pECbasePnt,
+                        const CA_ECCprivKey_stt *P_pECCprivKey,
+                        CA_ECpoint_stt *P_pECresultPnt,
+                        const CA_EC_stt *P_pECctx,
+                        CA_membuf_stt *P_pMemBuf);
+int32_t CA_ECCgetPointCoordinate(const CA_ECpoint_stt *P_pECPnt,
+                                 CA_ECcoordinate_et P_Coordinate,
+                                 uint8_t *P_pCoordinateValue,
+                                 int32_t *P_pCoordinateSize);
+int32_t CA_ECCkeyGen(CA_ECCprivKey_stt *P_pPrivKey,
+                     CA_ECpoint_stt    *P_pPubKey,
+                     CA_RNGstate_stt   *P_pRandomState,
+                     const CA_EC_stt   *P_pECctx,
+                     CA_membuf_stt *P_pMemBuf);
+int32_t CA_RNGinit(const CA_RNGinitInput_stt *P_pInputData, CA_RNGstate_stt *P_pRandomState);
+int32_t CA_RNGfree(CA_RNGstate_stt *P_pRandomState);
+
+int32_t CA_GenerateRandom(uint8_t *pRandomData, uint32_t ulRandomLen);
+
+#endif /* defined(CA_ROUTE_ECC_ECDSA) && ((CA_ROUTE_ECC_ECDSA & CA_ROUTE_MASK) == CA_ROUTE_HAL) */
 
 #ifdef __cplusplus
 extern "C" {

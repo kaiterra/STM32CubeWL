@@ -995,6 +995,11 @@ typedef enum eLoRaMacRegion
      * Russia band on 864MHz
      */
     LORAMAC_REGION_RU864,
+	
+    LORAMAC_REGION_AS923_2,
+    LORAMAC_REGION_AS923_3,
+    LORAMAC_REGION_AS923_4,
+    LORAMAC_REGION_AS923_1_JP,
 }LoRaMacRegion_t;
 
 typedef struct sLoRaMacNvmDataGroup1
