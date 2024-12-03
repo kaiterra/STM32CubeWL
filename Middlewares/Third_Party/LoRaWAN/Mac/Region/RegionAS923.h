@@ -371,9 +371,10 @@ void RegionAS923SetBandTxDone( SetBandTxDoneParams_t* txDone );
 /*!
  * \brief Initializes the channels masks and the channels.
  *
+ * \param [in] region Sets the lorawan region.
  * \param [in] params Sets the initialization type.
  */
-void RegionAS923InitDefaults( InitDefaultsParams_t* params );
+void RegionAS923InitDefaults( LoRaMacRegion_t region, InitDefaultsParams_t* params );
 
 /*!
  * \brief Verifies a parameter.
