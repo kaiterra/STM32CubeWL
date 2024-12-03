@@ -40,7 +40,6 @@
   */
 #include "radio.h"
 #include "RegionAS923.h"
-#include "mw_log_conf.h"
 
 // Definitions
 #define CHANNELS_MASK_SIZE                1
@@ -400,7 +399,6 @@ void RegionAS923InitDefaults( LoRaMacRegion_t region, InitDefaultsParams_t* para
 	switch( region )
 	{
 		case LORAMAC_REGION_AS923:
-			MW_LOG( TS_ON, VLEVEL_ALWAYS, "RegionAS923InitDefaults->LORAMAC_REGION_AS923\r\n");
 			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_1;
 		
 			region_as923_freq_offset 		  = 0;
@@ -408,7 +406,6 @@ void RegionAS923InitDefaults( LoRaMacRegion_t region, InitDefaultsParams_t* para
 		    as923_max_rf_frequency 			  = 928000000;
 			break;
 		case LORAMAC_REGION_AS923_2:
-			MW_LOG( TS_ON, VLEVEL_ALWAYS, "RegionAS923InitDefaults->LORAMAC_REGION_AS923_2\r\n");
 			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_2;
 		
 			region_as923_freq_offset 		  = ( ( ~( 0xFFFFB9B0 ) + 1 ) * 100 );
@@ -416,7 +413,6 @@ void RegionAS923InitDefaults( LoRaMacRegion_t region, InitDefaultsParams_t* para
 		    as923_max_rf_frequency 		 	  = 928000000;
 			break;
 		case LORAMAC_REGION_AS923_3:
-			MW_LOG( TS_ON, VLEVEL_ALWAYS, "RegionAS923InitDefaults->LORAMAC_REGION_AS923_3\r\n");
 			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_3;
 		
 			region_as923_freq_offset 		  = ( ( ~( 0xFFFEFE30 ) + 1 ) * 100 );
@@ -424,7 +420,6 @@ void RegionAS923InitDefaults( LoRaMacRegion_t region, InitDefaultsParams_t* para
 		    as923_max_rf_frequency 			  = 928000000;
 			break;
 		case LORAMAC_REGION_AS923_4:
-			MW_LOG( TS_ON, VLEVEL_ALWAYS, "RegionAS923InitDefaults->LORAMAC_REGION_AS923_4\r\n");
 			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_4;
 		
 			region_as923_freq_offset 		  = ( ( ~( 0xFFFF1988 ) + 1 ) * 100 );
@@ -432,7 +427,6 @@ void RegionAS923InitDefaults( LoRaMacRegion_t region, InitDefaultsParams_t* para
 		    as923_max_rf_frequency 			  = 920000000;
 			break;
 		case LORAMAC_REGION_AS923_1_JP:
-			MW_LOG( TS_ON, VLEVEL_ALWAYS, "RegionAS923InitDefaults->LORAMAC_REGION_AS923_1_JP\r\n");
 			channel_plan_group_as923 		  = CHANNEL_PLAN_GROUP_AS923_1_JP;
 		
 			region_as923_freq_offset 		  = 0;
