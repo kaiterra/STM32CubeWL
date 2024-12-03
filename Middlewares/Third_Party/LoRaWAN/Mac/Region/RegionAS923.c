@@ -70,8 +70,8 @@ static uint32_t as923_max_rf_frequency            = 928000000;
  * Max channel bandwidth is 200 kHz
  */
 static uint32_t as923_lbt_rx_bandwidth            = 200000;
-static uint32_t as923_tx_max_datarate			  = AS923_TX_MAX_DATARATE;
-static uint32_t as923_rx_max_datarate             = AS923_RX_MAX_DATARATE;
+static int8_t   as923_tx_max_datarate			  = (int8_t)AS923_TX_MAX_DATARATE;
+static int8_t   as923_rx_max_datarate			  = (int8_t)AS923_RX_MAX_DATARATE;
 static uint32_t as923_default_uplink_dwell_time   = AS923_DEFAULT_UPLINK_DWELL_TIME;
 static uint32_t as923_default_downlink_dwell_time = AS923_DEFAULT_DOWNLINK_DWELL_TIME;
 
@@ -391,8 +391,8 @@ void RegionAS923InitDefaults( LoRaMacRegion_t region, InitDefaultsParams_t* para
 {
 #if defined( REGION_AS923 )
 	// accroding region to choose parameters
-	as923_tx_max_datarate			  = AS923_TX_MAX_DATARATE;
-	as923_rx_max_datarate             = AS923_RX_MAX_DATARATE;
+	as923_tx_max_datarate			  = (int8_t)AS923_TX_MAX_DATARATE;
+	as923_rx_max_datarate			  = (int8_t)AS923_RX_MAX_DATARATE;
 	as923_default_uplink_dwell_time   = AS923_DEFAULT_UPLINK_DWELL_TIME;
 	as923_default_downlink_dwell_time = AS923_DEFAULT_DOWNLINK_DWELL_TIME;
 	
@@ -434,8 +434,8 @@ void RegionAS923InitDefaults( LoRaMacRegion_t region, InitDefaultsParams_t* para
 		    as923_max_rf_frequency 			  = 923400000;
 		
 			as923_lbt_rx_bandwidth            = 200000;
-		    as923_tx_max_datarate			  = DR_5;
-		    as923_rx_max_datarate             = DR_5;
+		    as923_tx_max_datarate             = (int8_t)DR_5;
+		    as923_rx_max_datarate             = (int8_t)DR_5;
 		    as923_default_uplink_dwell_time   = 0;
 		    as923_default_downlink_dwell_time = 0;
 			break;
