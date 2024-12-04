@@ -406,7 +406,8 @@ void RegionUS915InitDefaults( InitDefaultsParams_t* params )
             RegionBands = (Band_t*) params->Bands;
 
             // Initialize 8 bit channel groups index
-            RegionNvmGroup1->JoinChannelGroupsCurrentIndex = 0;
+			// kaiterra changed: start from 3th region
+            RegionNvmGroup1->JoinChannelGroupsCurrentIndex = 2;
 
             // Initialize the join trials counter
             RegionNvmGroup1->JoinTrialsCounter = 0;
