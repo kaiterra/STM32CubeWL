@@ -4493,6 +4493,9 @@ LoRaMacStatus_t LoRaMacInitialization( LoRaMacPrimitives_t* primitives, LoRaMacC
 
     // Initialize the module context with zeros
     memset1( ( uint8_t* ) &Nvm, 0x00, sizeof( LoRaMacNvmData_t ) );
+	// Always read from flash, not use NvmBackup to load lorawan parameters, 
+	// NvmBackup is only cache, sometimes not really valid parameters
+	memset1( ( uint8_t* ) &NvmBackup, 0x00, sizeof( LoRaMacNvmData_t ) );
     memset1( ( uint8_t* ) &MacCtx, 0x00, sizeof( LoRaMacCtx_t ) );
 
     // Set non zero variables to its default value
